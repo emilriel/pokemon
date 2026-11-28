@@ -42,6 +42,50 @@ a { color: inherit; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
 .orbe { flex: 0 0 auto; display: block; }
 
+/* O arremesso da esfera ao trocar de seção. Três camadas empilhadas: a de
+   fora leva na horizontal, a do meio faz o arco e o giro, a de dentro sacode
+   e some. Juntas desenham a parábola sem conta nenhuma em JavaScript. */
+.arremesso {
+	position: fixed; left: 0; top: var(--alto, 28px); z-index: 60;
+	pointer-events: none; line-height: 0;
+	animation: arremesso-x 1150ms cubic-bezier(.35, .1, .5, 1) forwards;
+}
+.arremesso-arco { position: relative; display: block; animation: arremesso-y 1150ms ease-in-out forwards; }
+.arremesso-orbe { display: block; animation: arremesso-giro 1150ms ease-out forwards; }
+.arremesso-estouro {
+	position: absolute; inset: 0; margin: auto; width: 26px; height: 26px;
+	border: 2px solid var(--sun); border-radius: 50%; opacity: 0;
+	animation: arremesso-estouro 1150ms ease-out forwards;
+}
+
+@keyframes arremesso-x {
+	0% { translate: var(--de) 0; }
+	40%, 100% { translate: var(--para) 0; }
+}
+@keyframes arremesso-y {
+	0% { translate: 0 0; }
+	18% { translate: 0 -40px; }
+	40%, 100% { translate: 0 0; }
+}
+@keyframes arremesso-giro {
+	0% { rotate: 0deg; scale: .7; }
+	40% { rotate: 720deg; scale: 1; }
+	50% { rotate: -16deg; }
+	58% { rotate: 16deg; }
+	66% { rotate: -12deg; }
+	74% { rotate: 0deg; scale: 1; }
+	100% { rotate: 0deg; scale: .55; opacity: 0; }
+}
+@keyframes arremesso-estouro {
+	0%, 74% { scale: .6; opacity: 0; }
+	82% { opacity: .9; }
+	100% { scale: 3.4; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.arremesso { display: none; }
+}
+
 /* Resposta ao clique nos botões de escolha: o card afunda um pouco e um anel
    sai de dentro dele. A animação do anel recomeça a cada toque porque está
    presa ao :active, que entra e sai a cada clique. */

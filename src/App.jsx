@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import BattleArena from './components/BattleArena.jsx'
 import BattleRooms from './components/BattleRooms.jsx'
+import ArremessoDaEsfera from './components/ArremessoDaEsfera.jsx'
 import BotaoVoltar from './components/BotaoVoltar.jsx'
 import CatalogToolbar from './components/CatalogToolbar.jsx'
 import Orbe from './components/Orbe.jsx'
@@ -42,6 +43,27 @@ export default function App() {
   const battle = useBattle(catalog)
   const journey = useJourney(catalog, battle)
   const rooms = useRoom(catalog)
+  const [lance, setLance] = useState(null)
+
+  // Troca de seção com o arremesso da esfera. As posições são medidas na hora
+  // do clique: dependem da largura da tela e dos nomes dos botões, então não
+  // dá para deixar fixas no CSS.
+  function trocarSecao(destino, evento) {
+    setView(destino)
+
+    const gosta = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (gosta) return
+
+    const alvo = evento.currentTarget.getBoundingClientRect()
+    const marca = document.querySelector('.brand .orbe')?.getBoundingClientRect()
+    setLance({
+      id: Date.now(),
+      de: marca ? marca.left : 24,
+      para: alvo.left + alvo.width / 2 - 13,
+      alto: Math.max(28, alvo.top + 6),
+    })
+  }
+
   const isFiltering = Boolean(query.trim()) || selectedTypes.length > 0 || evolution !== 'all'
   const formattedMatches = totalMatches === null ? '' : numberFormatter.format(totalMatches)
   const resultsLabel = totalMatches === 1 ? 'resultado' : 'resultados'
@@ -117,7 +139,7 @@ export default function App() {
             className="topbar-tab"
             type="button"
             aria-current={view === 'pokedex' ? 'page' : undefined}
-            onClick={() => setView('pokedex')}
+            onClick={(evento) => trocarSecao('pokedex', evento)}
           >
             Pokédex
           </button>
@@ -125,12 +147,14 @@ export default function App() {
             className="topbar-tab"
             type="button"
             aria-current={view === 'battle' ? 'page' : undefined}
-            onClick={() => setView('battle')}
+            onClick={(evento) => trocarSecao('battle', evento)}
           >
             Modo batalha
           </button>
         </nav>
       </header>
+
+      <ArremessoDaEsfera lance={lance} onFim={() => setLance(null)} />
 
       <main id="inicio" className="page-content">
         <div id="conteudo" tabIndex={-1} className="sr-only" />
