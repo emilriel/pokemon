@@ -363,6 +363,10 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 .mapa-ponto[data-record='true'] .mapa-ponto-base { stroke-dasharray: 4 3; }
 .mapa-ponto[data-current='true'] .mapa-ponto-base { fill: #fff; stroke: var(--tomato); stroke-width: 3.5; }
 .mapa-ponto[data-current='true'] .mapa-ponto-num { fill: var(--tomato); }
+/* Onde a jornada acabou. */
+.mapa-ponto[data-fall='true'] .mapa-ponto-base { fill: #fdecea; stroke: var(--tomato); stroke-width: 3.5; }
+.mapa-ponto[data-fall='true'] .mapa-ponto-num { fill: var(--tomato); }
+
 .mapa-ponto[data-current='true'] .mapa-ponto-aura {
 	stroke: var(--tomato); stroke-width: 2; animation: mapa-pulso 1.8s ease-out infinite;
 }

@@ -75,7 +75,8 @@ export default function MapaDaJornada({ position, recorde, status, vindoDe }) {
   }, [position, vindoDe])
 
   const andadas = status === 'venceu' ? LAST_SQUARE : position
-  const emJogo = status === 'caminhando' || status === 'venceu'
+  const emJogo = status === 'caminhando' || status === 'venceu' || status === 'perdeu'
+  const caiu = status === 'perdeu'
   const caminhando = status === 'caminhando' && onde !== vindoDe
   const avanco = Math.min(onde, LAST_SQUARE - 1) / (LAST_SQUARE - 1)
 
@@ -134,6 +135,9 @@ export default function MapaDaJornada({ position, recorde, status, vindoDe }) {
         {pontos.map((ponto, indice) => {
           const vencida = indice < andadas
           const atual = emJogo && indice === position && status !== 'venceu'
+          // A última casa que você já venceu alguma vez, marcada com uma
+          // bandeira para dar o que perseguir na próxima tentativa.
+          const doRecorde = recorde > 0 && indice === recorde - 1
 
           return (
             <g
@@ -142,11 +146,18 @@ export default function MapaDaJornada({ position, recorde, status, vindoDe }) {
               data-done={vencida}
               data-current={atual}
               data-record={!vencida && !atual && indice < recorde}
+              data-fall={caiu && indice === position}
               transform={`translate(${ponto.x} ${ponto.y})`}
             >
               <circle className="mapa-ponto-aura" r="19" />
               <circle className="mapa-ponto-base" r="13" />
               <text className="mapa-ponto-num" y="4.5" textAnchor="middle">{indice + 1}</text>
+              {doRecorde && (
+                <g className="mapa-bandeira" aria-hidden="true">
+                  <line x1="0" y1="-13" x2="0" y2="-32" stroke="#8a6d12" strokeWidth="2.5" />
+                  <path d="M 0 -32 L 17 -27 L 0 -22 Z" fill="var(--sun)" stroke="#8a6d12" strokeWidth="1.5" />
+                </g>
+              )}
             </g>
           )
         })}
@@ -172,9 +183,12 @@ export default function MapaDaJornada({ position, recorde, status, vindoDe }) {
       </svg>
 
       <p className="mapa-legenda">
-        {status === 'venceu'
-          ? `Caminho inteiro percorrido: ${LAST_SQUARE} de ${LAST_SQUARE}.`
-          : `Casa ${Math.min(position + 1, LAST_SQUARE)} de ${LAST_SQUARE} · o rival aqui é ${Math.round((exigenciaDaCasa(position) - 1) * 100)}% mais forte que quem você escalar.`}
+        {status === 'venceu' && `Caminho inteiro percorrido: ${LAST_SQUARE} de ${LAST_SQUARE}.`}
+        {caiu && (recorde > 0
+          ? `Você caiu na casa ${position + 1}. A bandeira marca a casa ${Math.min(recorde, LAST_SQUARE)}, seu recorde.`
+          : `Você caiu logo na casa ${position + 1}. Ainda não há recorde para marcar.`)}
+        {!caiu && status !== 'venceu'
+          && `Casa ${Math.min(position + 1, LAST_SQUARE)} de ${LAST_SQUARE} · o rival aqui é ${Math.round((exigenciaDaCasa(position) - 1) * 100)}% mais forte que quem você escalar.`}
       </p>
     </div>
   )

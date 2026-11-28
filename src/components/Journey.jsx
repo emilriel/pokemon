@@ -65,7 +65,7 @@ export default function Journey({ battle, journey, onBack }) {
         <h2 id="journey-title">Caminho do treinador</h2>
       </header>
 
-      {(status === 'caminhando' || status === 'venceu') && (
+      {(status === 'caminhando' || status === 'venceu' || status === 'perdeu') && (
         <MapaDaJornada
           position={position}
           recorde={recorde}
