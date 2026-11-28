@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import BattleArena from './components/BattleArena.jsx'
 import BattleRooms from './components/BattleRooms.jsx'
 import ArremessoDaEsfera from './components/ArremessoDaEsfera.jsx'
+import EscolhaDoTime from './components/EscolhaDoTime.jsx'
 import BotaoVoltar from './components/BotaoVoltar.jsx'
 import CatalogToolbar from './components/CatalogToolbar.jsx'
 import Orbe from './components/Orbe.jsx'
@@ -9,6 +10,7 @@ import Journey from './components/Journey.jsx'
 import PokemonDialog from './components/PokemonDialog.jsx'
 import PokemonGrid from './components/PokemonGrid.jsx'
 import useBattle from './hooks/useBattle.js'
+import { DEFAULT_TIER, TIERS } from './services/power.js'
 import useJourney from './hooks/useJourney.js'
 import useRoom from './hooks/useRoom.js'
 import usePokedex, { MAX_SELECTED_TYPES } from './hooks/usePokedex.js'
@@ -44,6 +46,11 @@ export default function App() {
   const journey = useJourney(catalog, battle)
   const rooms = useRoom(catalog)
   const [lance, setLance] = useState(null)
+  // null: nem entrou no treino. 'inicio': escolhendo entre sortear e montar.
+  // 'config': montando a partida.
+  const [treino, setTreino] = useState(null)
+  const [treinoTier, setTreinoTier] = useState(DEFAULT_TIER)
+  const [treinoEscolha, setTreinoEscolha] = useState([])
 
   // Troca de seção com o arremesso da esfera. As posições são medidas na hora
   // do clique: dependem da largura da tela e dos nomes dos botões, então não
@@ -117,9 +124,21 @@ export default function App() {
     if (entry) battle.start(entry)
   }
 
+  // Começa o treino com o Pokémon que a pessoa montou na tela de configuração.
+  function comecarTreinoConfigurado() {
+    const escolhido = catalog.find((entry) => entry.id === treinoEscolha[0])
+    if (escolhido) battle.start(escolhido)
+  }
+
+  function sairDoTreino() {
+    setTreino(null)
+    setTreinoEscolha([])
+  }
+
   function leaveBattle() {
     battle.leave()
     setBattleMode(null)
+    sairDoTreino()
   }
 
   return (
@@ -194,6 +213,74 @@ export default function App() {
               room={rooms.room}
               secondsLeft={rooms.secondsLeft}
             />
+          ) : treino && battle.status === 'idle' ? (
+            <section className="battle-intro" aria-labelledby="treino-title">
+              <BotaoVoltar onClick={sairDoTreino}>Voltar para o Modo batalha</BotaoVoltar>
+              <p className="eyebrow">MÓDULO 02 · TREINO</p>
+              <h2 id="treino-title">Treinar contra o computador</h2>
+
+              {treino === 'inicio' ? (
+                <>
+                  <p className="battle-intro-text">
+                    Quer uma luta rápida ou prefere montar a partida?
+                  </p>
+                  <div className="battle-modes">
+                    <button className="room-choice" type="button" onClick={handleRandomFighter}>
+                      <span className="room-choice-title">Partida aleatória</span>
+                      <span className="room-choice-text">
+                        Sorteamos um Pokémon para você e um rival da mesma força.
+                      </span>
+                    </button>
+                    <button className="room-choice" type="button" onClick={() => setTreino('config')}>
+                      <span className="room-choice-title">Configurar a partida</span>
+                      <span className="room-choice-text">
+                        Você escolhe a faixa de força e qual Pokémon vai lutar.
+                      </span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="battle-intro-text">
+                    O rival sai da mesma faixa, então a luta fica de igual para igual.
+                  </p>
+
+                  <label className="room-field treino-faixa">
+                    <span>Faixa de força</span>
+                    <select
+                      value={treinoTier}
+                      onChange={(evento) => { setTreinoTier(evento.target.value); setTreinoEscolha([]) }}
+                    >
+                      {TIERS.map((item) => (
+                        <option value={item.id} key={item.id}>{item.label} · {item.hint}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <EscolhaDoTime
+                    catalog={catalog}
+                    chosen={treinoEscolha}
+                    onToggle={(id) => setTreinoEscolha(treinoEscolha[0] === id ? [] : [id])}
+                    tamanho={1}
+                    tier={treinoTier}
+                  />
+
+                  <div className="battle-intro-actions">
+                    <button
+                      className="load-more-button"
+                      type="button"
+                      disabled={!treinoEscolha.length}
+                      onClick={comecarTreinoConfigurado}
+                    >
+                      {treinoEscolha.length ? 'Começar a luta' : 'Escolha um Pokémon'}
+                    </button>
+                    <button className="secondary-button" type="button" onClick={() => setTreino('inicio')}>
+                      Voltar
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
           ) : battle.status === 'idle' ? (
             <section className="battle-intro" aria-labelledby="battle-intro-title">
               <BotaoVoltar onClick={() => setView('pokedex')}>Voltar para a Pokédex</BotaoVoltar>
@@ -221,7 +308,7 @@ export default function App() {
                   className="room-choice"
                   type="button"
                   disabled={!catalog.length}
-                  onClick={handleRandomFighter}
+                  onClick={() => setTreino('inicio')}
                 >
                   <span className="room-choice-title">Treinar contra o computador</span>
                   <span className="room-choice-text">
