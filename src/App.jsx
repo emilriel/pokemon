@@ -62,10 +62,14 @@ export default function App() {
   // Pedir para escolher o rival não leva a lugar nenhum de propósito: ali a
   // grade acabou de abrir logo abaixo e a pessoa precisa percorrê-la desde o
   // começo. Pular para o meio dela só atrapalharia.
+  // O salto é imediato, não suave, e isso é de propósito. A grade tem mais de
+  // mil Pokémon e deixa a página com quase 17 mil pixels; uma rolagem suave
+  // percorre isso em 1,4 segundo, e qualquer clique nesse meio tempo colidia
+  // com ela, levando a página para um lugar que ninguém pediu. Sem contar que
+  // um segundo e meio de borrão não ajuda a entender nada.
   function levarAte(ref) {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     window.requestAnimationFrame(() => {
-      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      ref.current?.scrollIntoView({ behavior: 'instant', block: 'center' })
     })
   }
 
