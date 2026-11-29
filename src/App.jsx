@@ -10,7 +10,7 @@ import Journey from './components/Journey.jsx'
 import PokemonDialog from './components/PokemonDialog.jsx'
 import PokemonGrid from './components/PokemonGrid.jsx'
 import useBattle from './hooks/useBattle.js'
-import { DEFAULT_TIER, TIERS } from './services/power.js'
+import { DEFAULT_TIER } from './services/power.js'
 import useJourney from './hooks/useJourney.js'
 import useRoom from './hooks/useRoom.js'
 import usePokedex, { MAX_SELECTED_TYPES } from './hooks/usePokedex.js'
@@ -255,28 +255,17 @@ export default function App() {
                     O rival sai da mesma faixa, então a luta fica de igual para igual.
                   </p>
 
-                  <label className="room-field treino-faixa">
-                    <span>Faixa de força</span>
-                    <select
-                      value={treinoTier}
-                      onChange={(evento) => { setTreinoTier(evento.target.value); setTreinoEscolha([]) }}
-                    >
-                      {TIERS.map((item) => (
-                        <option value={item.id} key={item.id}>{item.label} · {item.hint}</option>
-                      ))}
-                    </select>
-                  </label>
-
                   <EscolhaDoTime
                     catalog={catalog}
                     chosen={treinoEscolha}
                     onToggle={(id) => setTreinoEscolha(treinoEscolha[0] === id ? [] : [id])}
+                    onTierChange={(valor) => { setTreinoTier(valor); setTreinoEscolha([]) }}
                     tamanho={1}
                     tier={treinoTier}
                     titulo="Escolha o seu Pokémon"
                   />
 
-                  <label className="room-field treino-faixa treino-rival-opcao">
+                  <label className="room-field treino-rival-opcao">
                     <span>O rival</span>
                     <select
                       value={escolherRival ? 'escolha' : 'sorteio'}
@@ -295,6 +284,7 @@ export default function App() {
                       catalog={catalog}
                       chosen={treinoRival}
                       onToggle={(id) => setTreinoRival(treinoRival[0] === id ? [] : [id])}
+                      onTierChange={(valor) => { setTreinoTier(valor); setTreinoRival([]) }}
                       tamanho={1}
                       tier={treinoTier}
                       titulo="Escolha o rival"

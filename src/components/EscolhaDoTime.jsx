@@ -1,8 +1,8 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { formatName } from './PokemonCard.jsx'
 import PokemonArt from './PokemonArt.jsx'
 import { getEvolutionCategory } from '../services/evolution.js'
-import { poolForTier, tierLabel } from '../services/power.js'
+import { poolForTier, tierLabel, TIERS } from '../services/power.js'
 
 const ART_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork'
 
@@ -22,15 +22,24 @@ const ESTAGIOS = [
 //
 // Mostra todos os que passam no filtro, sem cortar em vinte e poucos: as
 // imagens carregam só quando entram na tela, então a lista inteira não pesa.
-export default function EscolhaDoTime({ chosen, catalog, onToggle, tamanho, tier, titulo }) {
+export default function EscolhaDoTime({
+  chosen, catalog, onToggle, onTierChange, tamanho, tier, titulo,
+}) {
   const [busca, setBusca] = useState('')
+  const [desceu, setDesceu] = useState(false)
   const [estagio, setEstagio] = useState('all')
   const topoRef = useRef(null)
   // Duas grades podem aparecer na mesma tela (o seu time e o do rival), então
   // o título de cada uma precisa do seu próprio identificador.
   const tituloId = useId()
 
-  const daFaixa = useMemo(() => poolForTier(catalog, tier), [catalog, tier])
+  // 'all' libera o catálogo inteiro, para quem quiser montar a luta sem o
+  // nivelamento. Nas salas a faixa é decidida pelo anfitrião e não aparece
+  // aqui, senão cada jogador furaria o nivelamento por conta própria.
+  const daFaixa = useMemo(
+    () => (tier === 'all' ? catalog : poolForTier(catalog, tier)),
+    [catalog, tier],
+  )
   const termo = busca.trim().toLowerCase()
 
   const resultados = useMemo(() => daFaixa.filter((entry) => {
@@ -41,16 +50,25 @@ export default function EscolhaDoTime({ chosen, catalog, onToggle, tamanho, tier
 
   const completo = chosen.length >= tamanho && tamanho > 1
 
+  // O botão de subir só aparece depois que a pessoa desceu um bom pedaço.
+  useEffect(() => {
+    function olhar() { setDesceu(window.scrollY > 500) }
+    olhar()
+    window.addEventListener('scroll', olhar, { passive: true })
+    return () => window.removeEventListener('scroll', olhar)
+  }, [])
+
   return (
     <section className="team-picker" aria-labelledby={tituloId} ref={topoRef}>
       <h4 id={tituloId}>{titulo || 'Monte o seu time'}</h4>
       <p className="room-lobby-hint">
-        {chosen.length} de {tamanho} escolhidos · faixa {tierLabel(tier)},
+        {chosen.length} de {tamanho} escolhidos ·
+        {' '}{tier === 'all' ? 'qualquer faixa' : `faixa ${tierLabel(tier)}`},
         {' '}{daFaixa.length} Pokémon disponíveis
       </p>
 
       <div className="team-filtros">
-        <label className="room-field">
+        <label className="room-field team-filtro-nome">
           <span className="sr-only">Procurar Pokémon</span>
           <input
             type="search"
@@ -59,6 +77,18 @@ export default function EscolhaDoTime({ chosen, catalog, onToggle, tamanho, tier
             onChange={(evento) => setBusca(evento.target.value)}
           />
         </label>
+
+        {onTierChange && (
+          <label className="room-field">
+            <span className="sr-only">Faixa de força</span>
+            <select value={tier} onChange={(evento) => onTierChange(evento.target.value)}>
+              <option value="all">Qualquer faixa de força</option>
+              {TIERS.map((item) => (
+                <option value={item.id} key={item.id}>{item.label} · {item.hint}</option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="room-field">
           <span className="sr-only">Estágio de evolução</span>
@@ -105,14 +135,17 @@ export default function EscolhaDoTime({ chosen, catalog, onToggle, tamanho, tier
             })}
           </ul>
 
-          {/* Quem desceu a lista inteira não precisa rolar tudo de volta. */}
-          <button
-            className="secondary-button team-topo"
-            type="button"
-            onClick={() => topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-          >
-            ↑ Voltar ao topo da lista
-          </button>
+          {/* Fica flutuando enquanto a página está rolada, para quem desceu a
+              lista inteira não ter que subir tudo de volta no braço. */}
+          {desceu && (
+            <button
+              className="team-topo"
+              type="button"
+              onClick={() => topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              <span aria-hidden="true">↑</span> Voltar ao topo
+            </button>
+          )}
         </>
       )}
     </section>
