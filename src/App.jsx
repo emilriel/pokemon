@@ -51,6 +51,8 @@ export default function App() {
   const [treino, setTreino] = useState(null)
   const [treinoTier, setTreinoTier] = useState(DEFAULT_TIER)
   const [treinoEscolha, setTreinoEscolha] = useState([])
+  const [treinoRival, setTreinoRival] = useState([])
+  const [escolherRival, setEscolherRival] = useState(false)
 
   // Troca de seção com o arremesso da esfera. As posições são medidas na hora
   // do clique: dependem da largura da tela e dos nomes dos botões, então não
@@ -124,15 +126,23 @@ export default function App() {
     if (entry) battle.start(entry)
   }
 
-  // Começa o treino com o Pokémon que a pessoa montou na tela de configuração.
+  // Começa o treino com o que a pessoa montou. O rival só vai junto quando ela
+  // escolheu um: sem isso, a batalha sorteia da mesma faixa, como sempre fez.
   function comecarTreinoConfigurado() {
     const escolhido = catalog.find((entry) => entry.id === treinoEscolha[0])
-    if (escolhido) battle.start(escolhido)
+    if (!escolhido) return
+
+    const rival = escolherRival
+      ? catalog.find((entry) => entry.id === treinoRival[0])
+      : null
+    battle.start(escolhido, rival ? { rival } : {})
   }
 
   function sairDoTreino() {
     setTreino(null)
     setTreinoEscolha([])
+    setTreinoRival([])
+    setEscolherRival(false)
   }
 
   function leaveBattle() {
@@ -214,7 +224,7 @@ export default function App() {
               secondsLeft={rooms.secondsLeft}
             />
           ) : treino && battle.status === 'idle' ? (
-            <section className="battle-intro" aria-labelledby="treino-title">
+            <section className="battle-intro" aria-labelledby="treino-title" data-wide={treino === 'config'}>
               <BotaoVoltar onClick={sairDoTreino}>Voltar para o Modo batalha</BotaoVoltar>
               <p className="eyebrow">MÓDULO 02 · TREINO</p>
               <h2 id="treino-title">Treinar contra o computador</h2>
@@ -263,16 +273,46 @@ export default function App() {
                     onToggle={(id) => setTreinoEscolha(treinoEscolha[0] === id ? [] : [id])}
                     tamanho={1}
                     tier={treinoTier}
+                    titulo="Escolha o seu Pokémon"
                   />
+
+                  <label className="room-field treino-faixa treino-rival-opcao">
+                    <span>O rival</span>
+                    <select
+                      value={escolherRival ? 'escolha' : 'sorteio'}
+                      onChange={(evento) => {
+                        setEscolherRival(evento.target.value === 'escolha')
+                        setTreinoRival([])
+                      }}
+                    >
+                      <option value="sorteio">Sorteado da mesma faixa</option>
+                      <option value="escolha">Eu escolho quem vou enfrentar</option>
+                    </select>
+                  </label>
+
+                  {escolherRival && (
+                    <EscolhaDoTime
+                      catalog={catalog}
+                      chosen={treinoRival}
+                      onToggle={(id) => setTreinoRival(treinoRival[0] === id ? [] : [id])}
+                      tamanho={1}
+                      tier={treinoTier}
+                      titulo="Escolha o rival"
+                    />
+                  )}
 
                   <div className="battle-intro-actions">
                     <button
                       className="load-more-button"
                       type="button"
-                      disabled={!treinoEscolha.length}
+                      disabled={!treinoEscolha.length || (escolherRival && !treinoRival.length)}
                       onClick={comecarTreinoConfigurado}
                     >
-                      {treinoEscolha.length ? 'Começar a luta' : 'Escolha um Pokémon'}
+                      {!treinoEscolha.length
+                        ? 'Escolha o seu Pokémon'
+                        : escolherRival && !treinoRival.length
+                          ? 'Escolha o rival'
+                          : 'Começar a luta'}
                     </button>
                     <button className="secondary-button" type="button" onClick={() => setTreino('inicio')}>
                       Voltar
