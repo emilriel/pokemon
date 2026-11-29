@@ -130,7 +130,7 @@ export default function Journey({ battle, journey, onBack }) {
         </div>
       )}
 
-      {(status === 'escolhendo' || status === 'andando') && (
+      {status === 'escolhendo' && (
         <Time
           escalado={escalado}
           onEscalar={journey.lutarCom}
