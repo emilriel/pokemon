@@ -2,9 +2,22 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { formatName } from './PokemonCard.jsx'
 import PokemonArt from './PokemonArt.jsx'
 import { getEvolutionCategory } from '../services/evolution.js'
-import { poolForTier, tierLabel, TIERS } from '../services/power.js'
+import { poolForTier, powerOf, tierLabel, TIERS } from '../services/power.js'
 
 const ART_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork'
+
+// A barrinha de força. A faixa útil vai de 175, o mais fraco do catálogo, a
+// 680, onde ficam os lendários clássicos: esticar até 1125, que é um caso
+// isolado, deixaria quase todas as barras curtas e indistinguíveis.
+const FORCA_MINIMA = 175
+const FORCA_CHEIA = 680
+
+function quantoDeForca(id) {
+  const poder = powerOf(id)
+  if (poder === null) return null
+  const fatia = (poder - FORCA_MINIMA) / (FORCA_CHEIA - FORCA_MINIMA)
+  return { poder, parte: Math.round(Math.min(1, Math.max(0.04, fatia)) * 100) }
+}
 
 const ESTAGIOS = [
   { value: 'all', label: 'Todos os estágios' },
@@ -128,6 +141,18 @@ export default function EscolhaDoTime({
                       <PokemonArt src={`${ART_URL}/${entry.id}.png`} alt="" lazy />
                     </span>
                     <span className="team-option-name">{formatName(entry.name)}</span>
+                    {(() => {
+                      const forca = quantoDeForca(entry.id)
+                      if (!forca) return null
+                      return (
+                        <span
+                          className="team-option-forca"
+                          title={`${forca.poder} de atributos no total`}
+                        >
+                          <span style={{ width: `${forca.parte}%` }} />
+                        </span>
+                      )
+                    })()}
                     {escolhido && <span className="team-option-mark">✓</span>}
                   </button>
                 </li>
@@ -143,7 +168,8 @@ export default function EscolhaDoTime({
               type="button"
               onClick={() => topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
             >
-              <span aria-hidden="true">↑</span> Voltar ao topo
+              <span aria-hidden="true">↑</span>
+              <span className="sr-only">Voltar ao topo da lista</span>
             </button>
           )}
         </>
