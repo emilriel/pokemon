@@ -53,12 +53,15 @@ export default function App() {
   const [treinoRival, setTreinoRival] = useState([])
   const [escolherRival, setEscolherRival] = useState(false)
   const rivalOpcaoRef = useRef(null)
-  const gradeRivalRef = useRef(null)
   const acoesRef = useRef(null)
 
   // Escolhido um Pokémon, a página leva sozinha ao passo seguinte: a grade é
   // longa e, sem isso, a pessoa escolhe e fica sem saber que ainda falta
   // decidir o rival lá embaixo.
+  //
+  // Pedir para escolher o rival não leva a lugar nenhum de propósito: ali a
+  // grade acabou de abrir logo abaixo e a pessoa precisa percorrê-la desde o
+  // começo. Pular para o meio dela só atrapalharia.
   function levarAte(ref) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     window.requestAnimationFrame(() => {
@@ -290,10 +293,8 @@ export default function App() {
                     <select
                       value={escolherRival ? 'escolha' : 'sorteio'}
                       onChange={(evento) => {
-                        const escolhe = evento.target.value === 'escolha'
-                        setEscolherRival(escolhe)
+                        setEscolherRival(evento.target.value === 'escolha')
                         setTreinoRival([])
-                        if (escolhe) levarAte(gradeRivalRef)
                       }}
                     >
                       <option value="sorteio">Sorteado da mesma faixa</option>
@@ -302,7 +303,6 @@ export default function App() {
                   </label>
 
                   {escolherRival && (
-                    <div ref={gradeRivalRef}>
                     <EscolhaDoTime
                       catalog={catalog}
                       chosen={treinoRival}
@@ -312,7 +312,6 @@ export default function App() {
                       tier={treinoTier}
                       titulo="Escolha o rival"
                     />
-                    </div>
                   )}
 
                   <div className="battle-intro-actions" ref={acoesRef}>
