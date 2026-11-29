@@ -30,6 +30,17 @@ import { playerList } from './rooms.js'
 
 // O sorteio mantém uma opção aleatória por fase até a final: três num torneio
 // de oito, dois num de quatro. Os três iniciais são opções extras.
+// Quais iniciais de Kanto a sala oferece como opção extra.
+//
+// Numa sala onde cada um monta o próprio time, nenhum: o time é exatamente o
+// que a pessoa escolheu, e oferecer os iniciais por cima tiraria o sentido de
+// ter escolhido. Nas salas de time sorteado eles entram, mas só os que cabem
+// na faixa de força da sala.
+export function iniciaisParaSala(room, faixa) {
+  if (room?.picking === 'escolha') return []
+  return KANTO_STARTERS.filter(({ id }) => tierOf(id) === faixa)
+}
+
 export function teamSizeFor(totalRounds) {
   return Math.max(2, totalRounds)
 }
@@ -117,7 +128,8 @@ export async function startTournament({ code, room, catalog, signal }) {
   // um Bulbasaur seria presente de grego.
   const faixa = room.tier || DEFAULT_TIER
   const starterIds = KANTO_STARTERS.map(({ id }) => id)
-  const iniciaisNaFaixa = KANTO_STARTERS.filter(({ id }) => tierOf(id) === faixa)
+
+  const iniciaisNaFaixa = iniciaisParaSala(room, faixa)
   const randomPool = poolForTier(catalog, faixa).filter((entry) => !starterIds.includes(entry.id))
 
   // Numa sala de time escolhido, cada jogador já montou o dele na fase do
