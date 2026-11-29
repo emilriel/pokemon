@@ -8,6 +8,40 @@ import { LAST_SQUARE, STARTERS } from '../services/journey.js'
 const ART_URL = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork'
 const arte = (id) => `${ART_URL}/${id}.png`
 
+function recadoDaDerrota(casa, recorde, igualouORecorde) {
+  if (casa === 1) {
+    return {
+      titulo: 'Que pena, caiu logo na primeira.',
+      texto: 'Acontece. O primeiro rival já vem oito por cento mais forte que o seu inicial, então não é de graça. Escolha outro inicial e tente de novo.',
+    }
+  }
+
+  if (casa >= LAST_SQUARE - 1) {
+    return {
+      titulo: `Faltou tão pouco! Casa ${casa} de ${LAST_SQUARE}.`,
+      texto: 'Chegou até a parte mais dura do caminho e parou a um passo do fim. Mais uma e você fecha.',
+    }
+  }
+
+  if (casa >= LAST_SQUARE / 2) {
+    return {
+      titulo: `Boa jornada! Você chegou à casa ${casa}.`,
+      texto: igualouORecorde
+        ? 'Foi o seu melhor caminho até agora. Dá para ir mais longe.'
+        : `Já é mais da metade do caminho. Seu recorde é a casa ${recorde} de ${LAST_SQUARE}.`,
+    }
+  }
+
+  return {
+    titulo: `Poxa, parou na casa ${casa}.`,
+    texto: igualouORecorde
+      ? 'Mas foi o seu melhor até agora. Na próxima você vai mais longe.'
+      : recorde > 0
+        ? `Seu recorde continua sendo a casa ${recorde} de ${LAST_SQUARE}.`
+        : 'Ainda não dá para falar em recorde. Bora de novo?',
+  }
+}
+
 function Time({ escalado, onEscalar, position, status, team }) {
   return (
     <section className="journey-team" aria-labelledby="journey-team-title">
@@ -160,15 +194,18 @@ export default function Journey({ battle, journey, onBack }) {
 
       {status === 'perdeu' && (
         <div className="journey-card" data-tone="loss">
-          <h3>Você caiu na casa {position + 1}.</h3>
-          <p>
-            O time todo volta para o começo.
-            {recorde > 0
-              ? ` Seu recorde é a casa ${recorde} de ${LAST_SQUARE}.`
-              : ' Ainda não dá para falar em recorde.'}
-          </p>
+          {(() => {
+            const recado = recadoDaDerrota(position + 1, recorde, recorde > 0 && recorde === position)
+            return (
+              <>
+                <h3>{recado.titulo}</h3>
+                <p>{recado.texto}</p>
+              </>
+            )
+          })()}
+          <p className="room-lobby-hint">O time todo volta para o começo.</p>
           <button className="load-more-button" type="button" onClick={journey.recomecar}>
-            Começar de novo
+            Tentar de novo
           </button>
         </div>
       )}
@@ -176,10 +213,18 @@ export default function Journey({ battle, journey, onBack }) {
       {status === 'venceu' && (
         <div className="journey-card" data-tone="win">
           <span className="champion-medal" aria-hidden="true">1º</span>
-          <h3>Você chegou ao fim do caminho!</h3>
+          <h3>Parabéns, você fechou o caminho!</h3>
           <p>
-            As dez casas em {tentativas} tentativa{tentativas > 1 ? 's' : ''},
-            {' '}com um time de {team.length} Pokémon.
+            As {LAST_SQUARE} casas vencidas, da faixa Leve à Lendária,
+            {tentativas === 1
+              ? ' e de primeira. '
+              : ` em ${tentativas} tentativas. `}
+            Você começou com um Pokémon e terminou com {team.length}.
+          </p>
+          <p className="room-lobby-hint">
+            {tentativas === 1
+              ? 'Poucos passam na primeira tentativa.'
+              : 'Insistiu e chegou lá.'}
           </p>
           <button className="load-more-button" type="button" onClick={journey.recomecar}>
             Jogar de novo
