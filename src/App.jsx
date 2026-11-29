@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import BattleArena from './components/BattleArena.jsx'
 import BattleRooms from './components/BattleRooms.jsx'
 import ArremessoDaEsfera from './components/ArremessoDaEsfera.jsx'
@@ -52,6 +52,27 @@ export default function App() {
   const [treinoEscolha, setTreinoEscolha] = useState([])
   const [treinoRival, setTreinoRival] = useState([])
   const [escolherRival, setEscolherRival] = useState(false)
+  const rivalOpcaoRef = useRef(null)
+  const gradeRivalRef = useRef(null)
+  const acoesRef = useRef(null)
+
+  // Escolhido um Pokémon, a página leva sozinha ao passo seguinte: a grade é
+  // longa e, sem isso, a pessoa escolhe e fica sem saber que ainda falta
+  // decidir o rival lá embaixo.
+  function levarAte(ref) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    window.requestAnimationFrame(() => {
+      ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  }
+
+  useEffect(() => {
+    if (treino === 'config' && treinoEscolha.length) levarAte(rivalOpcaoRef)
+  }, [treino, treinoEscolha])
+
+  useEffect(() => {
+    if (treino === 'config' && treinoRival.length) levarAte(acoesRef)
+  }, [treino, treinoRival])
 
   // Troca de seção com o arremesso da esfera. As posições são medidas na hora
   // do clique: dependem da largura da tela e dos nomes dos botões, então não
@@ -264,13 +285,15 @@ export default function App() {
                     titulo="Escolha o seu Pokémon"
                   />
 
-                  <label className="room-field treino-rival-opcao">
+                  <label className="room-field treino-rival-opcao" ref={rivalOpcaoRef}>
                     <span>O rival</span>
                     <select
                       value={escolherRival ? 'escolha' : 'sorteio'}
                       onChange={(evento) => {
-                        setEscolherRival(evento.target.value === 'escolha')
+                        const escolhe = evento.target.value === 'escolha'
+                        setEscolherRival(escolhe)
                         setTreinoRival([])
+                        if (escolhe) levarAte(gradeRivalRef)
                       }}
                     >
                       <option value="sorteio">Sorteado da mesma faixa</option>
@@ -279,6 +302,7 @@ export default function App() {
                   </label>
 
                   {escolherRival && (
+                    <div ref={gradeRivalRef}>
                     <EscolhaDoTime
                       catalog={catalog}
                       chosen={treinoRival}
@@ -288,9 +312,10 @@ export default function App() {
                       tier={treinoTier}
                       titulo="Escolha o rival"
                     />
+                    </div>
                   )}
 
-                  <div className="battle-intro-actions">
+                  <div className="battle-intro-actions" ref={acoesRef}>
                     <button
                       className="load-more-button"
                       type="button"
