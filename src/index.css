@@ -338,7 +338,10 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 .room-naming[data-wide='true'] { max-width: 1120px; }
 .team-picker { margin: 20px 0 4px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
 .team-filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 16px 0 8px; }
-.team-filtros .room-field { width: 230px; margin: 0; }
+/* Item de grade cresce até caber a opção mais longa e estoura a caixa, por
+   isso o select encostava no filtro vizinho mesmo com a folga configurada. */
+.team-filtros .room-field { width: 232px; min-width: 0; margin: 0; }
+.team-filtros .room-field input, .team-filtros .room-field select { width: 100%; min-width: 0; }
 .team-filtro-nome { order: -1; }
 .team-contagem { margin-bottom: 10px; }
 /* Flutua no canto, acompanhando a rolagem, em vez de esperar o fim da lista. */

@@ -10,7 +10,6 @@ import Journey from './components/Journey.jsx'
 import PokemonDialog from './components/PokemonDialog.jsx'
 import PokemonGrid from './components/PokemonGrid.jsx'
 import useBattle from './hooks/useBattle.js'
-import { DEFAULT_TIER } from './services/power.js'
 import useJourney from './hooks/useJourney.js'
 import useRoom from './hooks/useRoom.js'
 import usePokedex, { MAX_SELECTED_TYPES } from './hooks/usePokedex.js'
@@ -49,7 +48,7 @@ export default function App() {
   // null: nem entrou no treino. 'inicio': escolhendo entre sortear e montar.
   // 'config': montando a partida.
   const [treino, setTreino] = useState(null)
-  const [treinoTier, setTreinoTier] = useState(DEFAULT_TIER)
+  const [treinoTier, setTreinoTier] = useState('all')
   const [treinoEscolha, setTreinoEscolha] = useState([])
   const [treinoRival, setTreinoRival] = useState([])
   const [escolherRival, setEscolherRival] = useState(false)
