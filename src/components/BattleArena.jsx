@@ -8,6 +8,7 @@ import {
 import PokemonArt from './PokemonArt.jsx'
 import { formatName, typeLabels } from './PokemonCard.jsx'
 import Captura from './Captura.jsx'
+import '../battle-animations.css'
 
 function Fighter({ displayHP, effect, fighter, side, sideLabel: given }) {
   const sideLabel = given || (side === 'player' ? 'SEU POKÉMON' : 'RIVAL')
@@ -28,14 +29,20 @@ function Fighter({ displayHP, effect, fighter, side, sideLabel: given }) {
   const currentHP = displayHP ?? fighter.currentHP
   const percent = Math.round((currentHP / fighter.maxHP) * 100)
   const healthLevel = percent <= 25 ? 'baixa' : percent <= 50 ? 'media' : 'alta'
+  const impact = effect?.impacts[0]
+  const state = currentHP === 0
+    ? 'fainted'
+    : impact?.kind === 'miss'
+      ? 'dodging'
+      : impact?.kind || (effect?.attacking ? 'attacking' : 'idle')
 
   return (
     <article
       className={`battle-fighter battle-fighter-${side}`}
       data-down={currentHP === 0}
-      data-attacking={effect?.attacking || undefined}
-      data-hit={effect?.impacts.some((impact) => impact.kind === 'hit') || undefined}
-      data-motion={effect?.motion}
+      data-state={state}
+      data-type={effect?.moveType}
+      data-attack-class={effect?.damageClass}
     >
       <span className="fighter-side-label">{sideLabel}</span>
 
@@ -54,7 +61,22 @@ function Fighter({ displayHP, effect, fighter, side, sideLabel: given }) {
       </div>
 
       <div className="fighter-art">
-        <PokemonArt src={fighter.image} alt={`Ilustração de ${name}`} />
+        <span className="fighter-motion">
+          <PokemonArt src={fighter.image} alt={`Ilustração de ${name}`} />
+        </span>
+        {impact?.kind === 'hit' && (
+          <span
+            className="battle-burst"
+            data-strong={impact.effectiveness >= 2 || undefined}
+            data-attack-class={effect.damageClass}
+            key={`burst-${impact.key}`}
+            aria-hidden="true"
+          >
+            {Array.from({ length: 6 }, (_, index) => (
+              <span key={index} style={{ '--spark-angle': `${index * 60}deg` }} />
+            ))}
+          </span>
+        )}
         {effect?.impacts.map((impact) => (
           <span
             className={`battle-impact type-badge${impact.moveType ? ` type-${impact.moveType}` : ''}`}
@@ -63,7 +85,7 @@ function Fighter({ displayHP, effect, fighter, side, sideLabel: given }) {
             key={impact.key}
             aria-hidden="true"
           >
-            {impact.kind === 'hit' ? `-${impact.damage} PV` : 'ERROU!'}
+            {impact.kind === 'hit' ? `-${impact.damage} PV` : impact.kind === 'immune' ? 'IMUNE' : 'ERROU!'}
           </span>
         ))}
       </div>
@@ -136,6 +158,12 @@ export default function BattleArena({
   const sequencePlaying = actionEvents.length > 0
     && (!hasCurrentSequence || sequence.playing)
   const activeAction = sequencePlaying ? actionEvents[activeIndex] : null
+  // Salas abertas em uma versão anterior podem ter eventos sem a classe do
+  // golpe. Os próprios lutadores ainda trazem essa informação.
+  const attacker = activeAction?.side === 'player' ? player : opponent
+  const activeMoveClass = activeAction?.damageClass
+    || attacker?.moves?.find((move) => move.name === activeAction?.move)?.damageClass
+    || 'special'
 
   useEffect(() => {
     if (!roundKey || !actionEvents.length) {
@@ -210,15 +238,17 @@ export default function BattleArena({
     const isImpact = sequenceStage === 'impact' && targetSide(activeAction.side) === side
     return {
       attacking: sequenceStage === 'attack' && activeAction.side === side,
+      moveType: activeAction.moveType,
+      damageClass: activeMoveClass,
       impacts: isImpact
         ? [{
             key: `${roundKey}-${activeIndex}`,
-            kind: activeAction.kind,
+            kind: activeAction.kind === 'hit' && activeAction.damage === 0 ? 'immune' : activeAction.kind,
             damage: activeAction.damage,
+            effectiveness: activeAction.effectiveness,
             moveType: activeAction.moveType,
           }]
         : [],
-      motion: lastRound.round % 2 === 0 ? 'b' : 'a',
     }
   }
 
@@ -243,7 +273,9 @@ export default function BattleArena({
     ? sequenceStage === 'attack'
       ? `${sideName(activeAction.side)} (${fighterName(activeAction.side === 'player' ? player : opponent)}) usa ${activeAction.move}.`
       : activeAction.kind === 'hit'
-        ? `Impacto · ${sideName(targetSide(activeAction.side))} (${fighterName(targetSide(activeAction.side) === 'player' ? player : opponent)}) perde ${activeAction.damage} PV.${activeAction.note ? ` ${activeAction.note}` : ''}${activeAction.targetHPAfter === 0 ? ' Nocaute! O contra-ataque foi cancelado.' : ''}`
+        ? activeAction.damage === 0
+          ? `${sideName(targetSide(activeAction.side))} (${fighterName(targetSide(activeAction.side) === 'player' ? player : opponent)}) não foi afetado pelo golpe.`
+          : `Impacto · ${sideName(targetSide(activeAction.side))} (${fighterName(targetSide(activeAction.side) === 'player' ? player : opponent)}) perde ${activeAction.damage} PV.${activeAction.note ? ` ${activeAction.note}` : ''}${activeAction.targetHPAfter === 0 ? ' Nocaute! O contra-ataque foi cancelado.' : ''}`
         : `O ataque de ${sideName(activeAction.side)} errou.`
     : pendingWinnerName
       ? `${pendingWinnerName} venceu o confronto.`
@@ -319,7 +351,16 @@ export default function BattleArena({
         </div>
       )}
 
-      <div className="battle-arena" aria-label="Arena de batalha">
+      <div
+        className="battle-arena"
+        aria-label="Arena de batalha"
+        data-active={['choosing', 'resolving'].includes(status) || undefined}
+        data-playing={sequencePlaying || undefined}
+        style={{
+          '--battle-attack-duration': `${ATTACK_IMPACT_DELAY_MS}ms`,
+          '--battle-impact-duration': `${ATTACK_ACTION_INTERVAL_MS - ATTACK_IMPACT_DELAY_MS}ms`,
+        }}
+      >
         <Fighter
           displayHP={displayHPFor(player, 'player')}
           effect={effectForSide('player')}
@@ -333,9 +374,12 @@ export default function BattleArena({
             data-side={projectile.side}
             data-type={projectile.type}
             data-kind={projectile.kind}
+            data-attack-class={activeMoveClass}
             key={projectile.key}
             aria-hidden="true"
-          />
+          >
+            <span className="battle-projectile-core" />
+          </span>
         ))}
         <span className="battle-versus" aria-hidden="true">VS</span>
         <Fighter

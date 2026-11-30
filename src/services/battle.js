@@ -214,6 +214,7 @@ export function resolveTurn({ player, opponent, playerMove, opponentMove, random
         side,
         move: move.name,
         moveType: move.type,
+        damageClass: move.damageClass,
         text: `${attacker.label} usou ${move.name}, mas errou.`,
       })
       continue
@@ -228,6 +229,7 @@ export function resolveTurn({ player, opponent, playerMove, opponentMove, random
       side,
       move: move.name,
       moveType: move.type,
+      damageClass: move.damageClass,
       damage,
       effectiveness,
       targetHPBefore,

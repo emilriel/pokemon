@@ -1,0 +1,303 @@
+/* A rodada e a perda de vida vêm do BattleArena. CSS só apresenta o resultado.
+   As durações são fornecidas pelo componente, com os mesmos tempos do motor. */
+.battle-fighter,
+.battle-projectile {
+	--move-color: #f4cb4f;
+	--attack-direction: 1;
+	--attack-step: 38px;
+	--dodge-step: 22px;
+	--spark-distance: 52px;
+}
+
+.battle-fighter-opponent { --attack-direction: -1; --idle-delay: -1.6s; }
+
+:is(.battle-fighter, .battle-projectile)[data-type='normal'] { --move-color: #d1d2bc; }
+:is(.battle-fighter, .battle-projectile)[data-type='fire'] { --move-color: #ff9c59; }
+:is(.battle-fighter, .battle-projectile)[data-type='water'] { --move-color: #72caff; }
+:is(.battle-fighter, .battle-projectile)[data-type='electric'] { --move-color: #ffe96a; }
+:is(.battle-fighter, .battle-projectile)[data-type='grass'] { --move-color: #9bdf7c; }
+:is(.battle-fighter, .battle-projectile)[data-type='ice'] { --move-color: #b6f5ef; }
+:is(.battle-fighter, .battle-projectile)[data-type='fighting'] { --move-color: #f69486; }
+:is(.battle-fighter, .battle-projectile)[data-type='poison'] { --move-color: #d398ed; }
+:is(.battle-fighter, .battle-projectile)[data-type='ground'] { --move-color: #e3bd79; }
+:is(.battle-fighter, .battle-projectile)[data-type='flying'] { --move-color: #c2c0ff; }
+:is(.battle-fighter, .battle-projectile)[data-type='psychic'] { --move-color: #ff9cc6; }
+:is(.battle-fighter, .battle-projectile)[data-type='bug'] { --move-color: #c7dc79; }
+:is(.battle-fighter, .battle-projectile)[data-type='rock'] { --move-color: #d6c291; }
+:is(.battle-fighter, .battle-projectile)[data-type='ghost'] { --move-color: #b6a2ed; }
+:is(.battle-fighter, .battle-projectile)[data-type='dragon'] { --move-color: #a99bff; }
+:is(.battle-fighter, .battle-projectile)[data-type='dark'] { --move-color: #b8a9c3; }
+:is(.battle-fighter, .battle-projectile)[data-type='steel'] { --move-color: #d0e1ec; }
+:is(.battle-fighter, .battle-projectile)[data-type='fairy'] { --move-color: #ffc0e2; }
+
+/* O movimento de luta fica no invólucro; a respiração fica na imagem.
+   Assim o impacto não disputa o mesmo transform com a animação de espera. */
+.fighter-motion {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	transform-origin: 50% 80%;
+}
+.fighter-motion > img {
+	animation: battle-ready 3.2s ease-in-out infinite;
+	animation-delay: var(--idle-delay, 0s);
+	animation-play-state: paused;
+}
+.battle-arena[data-active='true'] .battle-fighter[data-state='idle'] .fighter-motion > img {
+	animation-play-state: running;
+}
+.fighter-art::before,
+.fighter-art::after {
+	position: absolute;
+	pointer-events: none;
+	content: '';
+}
+.fighter-art::before {
+	inset: 5% 8%;
+	border-radius: 50%;
+	background: radial-gradient(ellipse, var(--move-color), transparent 68%);
+	opacity: 0;
+}
+.fighter-art::after {
+	bottom: 3px;
+	left: 20%;
+	width: 60%;
+	height: 13px;
+	border-radius: 50%;
+	background: #10231e55;
+}
+.battle-fighter[data-state='attacking'] .fighter-motion {
+	animation: battle-tackle var(--battle-attack-duration, 620ms) ease-in-out both;
+}
+.battle-fighter[data-state='attacking'][data-attack-class='special'] .fighter-motion {
+	animation-name: battle-cast;
+}
+.battle-fighter[data-state='attacking'][data-attack-class='special'] .fighter-art::before {
+	animation: battle-charge var(--battle-attack-duration, 620ms) ease-out both;
+}
+.battle-fighter[data-state='hit'] .fighter-motion {
+	animation: battle-recoil var(--battle-impact-duration, 480ms) ease-out both;
+}
+.battle-fighter[data-state='dodging'] .fighter-motion {
+	animation: battle-dodge var(--battle-impact-duration, 480ms) ease-in-out both;
+}
+.battle-fighter[data-state='immune'] .fighter-art::before { opacity: .2; }
+.battle-fighter[data-down='true'] .fighter-motion {
+	animation: battle-faint var(--battle-impact-duration, 480ms) ease-in both;
+	filter: grayscale(1);
+	opacity: .4;
+}
+.battle-arena .battle-versus { transition: opacity 180ms ease; }
+.battle-arena[data-playing='true'] .battle-versus { opacity: .25; }
+
+@keyframes battle-ready {
+	0%, 100% { transform: translateY(0) rotate(-1deg); }
+	50% { transform: translateY(-5px) rotate(1deg); }
+}
+@keyframes fighter-hover { 50% { transform: translateY(-7px); } }
+@keyframes battle-tackle {
+	0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+	22% { transform: translateX(calc(var(--attack-direction) * -8px)) rotate(calc(var(--attack-direction) * -4deg)) scale(.96); }
+	68% { transform: translateX(calc(var(--attack-direction) * var(--attack-step))) rotate(calc(var(--attack-direction) * 5deg)) scale(1.08); }
+}
+@keyframes battle-cast {
+	0%, 100% { transform: translateY(0) scale(1); }
+	35% { transform: translateY(-8px) scale(1.06); }
+	70% { transform: translateX(calc(var(--attack-direction) * 8px)) scale(1.03); }
+}
+@keyframes battle-charge {
+	0%, 100% { opacity: 0; transform: scale(.65); }
+	55% { opacity: .45; transform: scale(1.12); }
+}
+@keyframes battle-recoil {
+	0%, 100% { transform: translateX(0) rotate(0); }
+	20% { transform: translateX(calc(var(--attack-direction) * -13px)) rotate(calc(var(--attack-direction) * -5deg)); }
+	45% { transform: translateX(calc(var(--attack-direction) * 5px)) rotate(calc(var(--attack-direction) * 2deg)); }
+	70% { transform: translateX(calc(var(--attack-direction) * -3px)); }
+}
+@keyframes battle-dodge {
+	0%, 100% { transform: translate(0, 0) scale(1); }
+	45% { transform: translate(calc(var(--attack-direction) * var(--dodge-step) * -1), -14px) scale(.94); }
+}
+@keyframes battle-faint {
+	0% { transform: translateY(0) rotate(0) scale(1); opacity: 1; }
+	35% { transform: translateY(-5px) rotate(calc(var(--attack-direction) * -5deg)); }
+	100% { transform: translateY(18px) rotate(calc(var(--attack-direction) * -15deg)) scale(.82); opacity: .4; }
+}
+
+/* O invólucro tem a largura da arena: percentuais de transform percorrem o
+   campo sem animar left, reler medidas ou depender da largura da tela. */
+.battle-projectile {
+	--shot-from: 25%;
+	--shot-to: 75%;
+	--shot-miss-y: 0px;
+	position: absolute;
+	z-index: 3;
+	top: 58%;
+	left: 0;
+	width: 100%;
+	height: 0;
+	pointer-events: none;
+	animation: battle-shot var(--battle-attack-duration, 620ms) cubic-bezier(.35, .1, .7, .9) both;
+}
+.battle-projectile[data-side='opponent'] { --shot-from: 75%; --shot-to: 25%; --attack-direction: -1; }
+.battle-projectile[data-kind='miss'] { --shot-miss-y: -44px; }
+.battle-projectile-core {
+	position: absolute;
+	display: block;
+	width: 30px;
+	height: 30px;
+	transform: translate(-50%, -50%) scaleX(var(--attack-direction));
+	border: 1px solid #fff9;
+	border-radius: 50%;
+	background: radial-gradient(circle at 65% 40%, #fff 0 10%, var(--move-color) 30% 60%, transparent 75%);
+	box-shadow: 0 0 16px var(--move-color);
+}
+.battle-projectile-core::before {
+	position: absolute;
+	top: 50%;
+	right: 65%;
+	width: 42px;
+	height: 8px;
+	transform: translateY(-50%);
+	border-radius: 50%;
+	background: linear-gradient(90deg, transparent, var(--move-color));
+	content: '';
+}
+.battle-projectile[data-type='fire'] .battle-projectile-core {
+	width: 42px;
+	border-radius: 70% 40% 40% 70%;
+	background: radial-gradient(ellipse at 72% 45%, #fff8bc 8%, #ffcb66 32%, var(--move-color) 65%, #ea6339 95%);
+}
+.battle-projectile[data-type='water'] .battle-projectile-core {
+	border-radius: 65% 45% 45% 65%;
+	box-shadow: -13px -9px 0 -8px #b6e8ff, -18px 11px 0 -8px var(--move-color), 0 0 16px var(--move-color);
+}
+.battle-projectile[data-type='electric'] .battle-projectile-core {
+	width: 52px;
+	height: 32px;
+	border: 0;
+	border-radius: 0;
+	background: var(--move-color);
+	clip-path: polygon(0 37%, 45% 37%, 36% 0, 100% 60%, 55% 60%, 64% 100%);
+}
+.battle-projectile[data-type='grass'] .battle-projectile-core {
+	width: 38px;
+	height: 23px;
+	border-radius: 2px 85% 2px 85%;
+	background: linear-gradient(155deg, #d8f8b8, var(--move-color) 48%, #488e4e 52%, var(--move-color));
+}
+.battle-projectile[data-type='ice'] .battle-projectile-core {
+	border-radius: 0;
+	background: linear-gradient(135deg, #fff, var(--move-color) 52%, #5badaf);
+	clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
+}
+.battle-projectile:is([data-type='psychic'], [data-type='ghost']) .battle-projectile-core {
+	border: 4px solid var(--move-color);
+	background: radial-gradient(circle, #ffffffb3, transparent 65%);
+}
+.battle-projectile[data-attack-class='physical'] .battle-projectile-core {
+	width: 48px;
+	height: 12px;
+	border: 0;
+	border-radius: 80% 10% 80% 10%;
+	background: linear-gradient(90deg, transparent, var(--move-color) 45%, #fff);
+	clip-path: none;
+	box-shadow: 0 0 12px var(--move-color);
+}
+.battle-projectile[data-attack-class='physical'] .battle-projectile-core::before { height: 3px; top: -7px; right: 10%; }
+@keyframes battle-shot {
+	0% { transform: translate(var(--shot-from), 0); opacity: 0; }
+	22% { opacity: 0; }
+	35%, 90% { opacity: 1; }
+	100% { transform: translate(var(--shot-to), var(--shot-miss-y)); opacity: 0; }
+}
+
+.battle-burst {
+	--burst-scale: 1;
+	position: absolute;
+	z-index: 2;
+	inset: 0;
+	pointer-events: none;
+}
+.battle-burst[data-strong='true'] { --burst-scale: 1.3; }
+.battle-burst::before,
+.battle-burst::after,
+.battle-burst > span {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+}
+.battle-burst::before,
+.battle-burst::after {
+	width: 72px;
+	height: 72px;
+	border: 3px solid var(--move-color);
+	border-radius: 50%;
+	content: '';
+	animation: battle-burst var(--battle-impact-duration, 480ms) ease-out both;
+}
+.battle-burst::after { width: 100px; height: 100px; border-width: 1px; }
+.battle-burst[data-attack-class='physical']::before {
+	border: 0;
+	border-radius: 0;
+	background: var(--move-color);
+	clip-path: polygon(50% 0, 60% 32%, 92% 12%, 73% 43%, 100% 60%, 68% 65%, 77% 100%, 50% 77%, 20% 100%, 30% 65%, 0 55%, 28% 42%, 10% 10%, 40% 32%);
+}
+.battle-burst > span {
+	width: 5px;
+	height: 12px;
+	border-radius: 50%;
+	background: var(--move-color);
+	animation: battle-spark var(--battle-impact-duration, 480ms) ease-out both;
+}
+@keyframes battle-burst {
+	0% { transform: translate(-50%, -50%) scale(.2); opacity: .8; }
+	100% { transform: translate(-50%, -50%) scale(var(--burst-scale)); opacity: 0; }
+}
+@keyframes battle-spark {
+	0% { transform: rotate(var(--spark-angle)) translateX(12px) scale(1); opacity: .9; }
+	100% { transform: rotate(var(--spark-angle)) translateX(calc(var(--spark-distance) * var(--burst-scale))) scale(.2); opacity: 0; }
+}
+.battle-impact {
+	position: absolute;
+	z-index: 4;
+	top: 24%;
+	left: 50%;
+	min-height: 28px;
+	transform: translateX(-50%);
+	box-shadow: 0 4px 12px #10231e55;
+	pointer-events: none;
+	white-space: nowrap;
+	animation: battle-damage var(--battle-impact-duration, 480ms) ease-out both;
+}
+.battle-impact[data-kind='miss'] { border: 1px solid #f4cb4f; background: #fff5cd; color: #66501a; }
+.battle-impact[data-kind='immune'] { border: 1px solid #c0d8c8; background: #e4eee7; color: #243e32; }
+@keyframes battle-damage {
+	0% { transform: translate(-50%, 8px) scale(.8); opacity: 0; }
+	20%, 75% { opacity: 1; }
+	35% { transform: translate(-50%, -2px) scale(1.08); }
+	100% { transform: translate(-50%, -20px) scale(1); opacity: 0; }
+}
+
+@media (max-width: 560px) {
+	.battle-fighter { --attack-step: 22px; --dodge-step: 12px; --spark-distance: 32px; }
+	.battle-burst::before { width: 50px; height: 50px; }
+	.battle-burst::after { width: 70px; height: 70px; }
+	.battle-projectile-core { width: 24px; height: 24px; }
+}
+
+/* Sem deslocamento, projéteis ou partículas. O texto e a vida continuam
+   mostrando cada resultado no mesmo instante que o modo animado. */
+@media (prefers-reduced-motion: reduce) {
+	.fighter-motion,
+	.fighter-motion > img { animation: none !important; transform: none !important; }
+	.battle-projectile,
+	.battle-burst,
+	.fighter-art::before { display: none; }
+	.battle-impact { animation: none !important; opacity: 1; }
+	.battle-arena .battle-versus { transition: none; }
+}
