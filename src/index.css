@@ -40,7 +40,113 @@ a { color: inherit; }
 
 .topbar { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(6.5vw, 24px); background: var(--forest); color: #fff; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; }
-.brand-mark { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; color: var(--sun); font-size: 15px; }
+.orbe { flex: 0 0 auto; display: block; }
+
+/* O arremesso da esfera ao trocar de seção. Três camadas empilhadas: a de
+   fora leva na horizontal, a do meio faz o arco e o giro, a de dentro sacode
+   e some. Juntas desenham a parábola sem conta nenhuma em JavaScript. */
+.arremesso {
+	position: fixed; left: 0; top: var(--alto, 28px); z-index: 60;
+	pointer-events: none; line-height: 0;
+	animation: arremesso-x 1150ms cubic-bezier(.35, .1, .5, 1) forwards;
+}
+.arremesso-arco { position: relative; display: block; animation: arremesso-y 1150ms ease-in-out forwards; }
+.arremesso-orbe { display: block; animation: arremesso-giro 1150ms ease-out forwards; }
+.arremesso-estouro {
+	position: absolute; inset: 0; margin: auto; width: 26px; height: 26px;
+	border: 2px solid var(--sun); border-radius: 50%; opacity: 0;
+	animation: arremesso-estouro 1150ms ease-out forwards;
+}
+
+@keyframes arremesso-x {
+	0% { translate: var(--de) 0; }
+	40%, 100% { translate: var(--para) 0; }
+}
+@keyframes arremesso-y {
+	0% { translate: 0 0; }
+	18% { translate: 0 -40px; }
+	40%, 100% { translate: 0 0; }
+}
+@keyframes arremesso-giro {
+	0% { rotate: 0deg; scale: .7; }
+	40% { rotate: 720deg; scale: 1; }
+	50% { rotate: -16deg; }
+	58% { rotate: 16deg; }
+	66% { rotate: -12deg; }
+	74% { rotate: 0deg; scale: 1; }
+	100% { rotate: 0deg; scale: .55; opacity: 0; }
+}
+@keyframes arremesso-estouro {
+	0%, 74% { scale: .6; opacity: 0; }
+	82% { opacity: .9; }
+	100% { scale: 3.4; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.arremesso { display: none; }
+}
+
+/* Resposta ao clique nos botões de escolha: o card afunda um pouco e um anel
+   sai de dentro dele. A animação do anel recomeça a cada toque porque está
+   presa ao :active, que entra e sai a cada clique. */
+.room-choice, .journey-starter, .journey-member:not(:disabled), .battle-starter-choice {
+	position: relative;
+	overflow: hidden;
+	transition: scale 120ms ease, border-color 160ms ease, background 160ms ease;
+}
+.room-choice:active, .journey-starter:active,
+.journey-member:not(:disabled):active, .battle-starter-choice:active { scale: 0.975; }
+.room-choice::after, .journey-starter::after,
+.journey-member:not(:disabled)::after, .battle-starter-choice::after {
+	content: ''; position: absolute; inset: 0; margin: auto;
+	width: 18px; height: 18px; border: 2px solid var(--forest);
+	border-radius: 50%; opacity: 0; pointer-events: none;
+}
+.room-choice:active::after, .journey-starter:active::after,
+.journey-member:not(:disabled):active::after, .battle-starter-choice:active::after {
+	animation: clique-anel 520ms ease-out;
+}
+
+@keyframes clique-anel {
+	0% { scale: 1; opacity: .55; }
+	100% { scale: 22; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.room-choice::after, .journey-starter::after,
+	.journey-member::after, .battle-starter-choice::after { animation: none !important; }
+	.room-choice:active, .journey-starter:active,
+	.journey-member:active, .battle-starter-choice:active { scale: 1; }
+}
+
+/* A esfera girando enquanto o Pokémon vem da API, e abrindo quando ele chega. */
+.captura { position: relative; display: grid; justify-items: center; gap: 14px; margin: 0 0 22px; padding: 26px 0; }
+.captura-orbe { display: block; line-height: 0; }
+.captura[data-fase='girando'] .captura-orbe { animation: orbe-gira 1.5s linear infinite, orbe-pulsa 1.1s ease-in-out infinite; }
+.captura[data-fase='abrindo'] .captura-orbe { animation: orbe-abre 620ms cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.captura-anel { position: absolute; top: 26px; width: 96px; height: 96px; border: 3px solid var(--sun); border-radius: 50%; opacity: 0; }
+.captura[data-fase='abrindo'] .captura-anel { animation: orbe-estouro 620ms ease-out forwards; }
+.captura-texto { margin: 0; color: #b6d2c1; font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700; text-align: center; }
+.captura[data-fase='abrindo'] .captura-texto { color: var(--sun); }
+
+@keyframes orbe-gira { to { transform: rotate(360deg); } }
+@keyframes orbe-pulsa { 50% { scale: 1.07; } }
+@keyframes orbe-abre {
+	0% { scale: 1; opacity: 1; }
+	35% { scale: .84; opacity: 1; }
+	100% { scale: 1.5; opacity: 0; }
+}
+@keyframes orbe-estouro {
+	0% { scale: .7; opacity: 0; }
+	30% { opacity: 1; }
+	100% { scale: 2.1; opacity: 0; }
+}
+
+/* Quem pediu menos movimento no sistema vê a mensagem, sem a animação. */
+@media (prefers-reduced-motion: reduce) {
+	.captura-orbe, .captura-anel { animation: none !important; }
+	.captura[data-fase='abrindo'] .captura-anel { opacity: 0; }
+}
 .topbar-note { display: inline-flex; align-items: center; gap: 9px; color: #c9d8d1; font-size: 12px; font-weight: 600; letter-spacing: 0.7px; text-transform: uppercase; }
 .connection-dot { width: 7px; height: 7px; border-radius: 50%; background: #9bd19e; }
 .topbar-divider { color: #9db5aa; }
@@ -205,12 +311,155 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 .battle-retry:hover { background: #ffffff16; }
 
 .battle-intro { max-width: 680px; margin: 0 auto; padding: 56px 0 72px; text-align: center; }
+.battle-intro[data-wide='true'] { max-width: 1120px; }
+
+/* Um só botão de voltar, sempre no mesmo canto, em todas as telas. */
+.back-button { position: absolute; left: 0; top: 0; z-index: 2; display: inline-flex; align-items: center; gap: 7px; margin-bottom: 14px; padding: 7px 13px 7px 10px; border: 1px solid var(--control-line); border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: border-color 160ms ease, background 160ms ease; }
+.back-button:hover { border-color: var(--forest); background: var(--leaf); }
+.back-button:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+.back-arrow { font-size: 16px; line-height: 1; }
+.battle-intro, .rooms-header, .journey-screen, .battle-training { position: relative; }
+.battle-intro, .journey-screen { padding-top: 56px; }
+.battle-intro > .back-button, .journey-screen > .back-button { top: 50px; }
+.rooms-header { padding-top: 6px; }
+/* Em tela estreita não cabe lado a lado, então o botão volta para cima. */
+@media (max-width: 760px) {
+	.back-button { position: static; margin-bottom: 16px; }
+	.battle-intro, .journey-screen { padding-top: 24px; }
+}
+.rooms-header { display: flex; flex-direction: column; align-items: center; }
+.battle-training { padding-top: 56px; }
+.battle-training > .back-button { top: 10px; }
+.room-field-hint { color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.5; }
+
+.treino-rival-opcao { max-width: 400px; margin: 26px auto 0; text-align: left; }
+
+/* Numa sala de time escolhido, a tela do nome fica mais larga para caber a grade. */
+.room-naming[data-wide='true'] { max-width: 1120px; }
+.team-picker { margin: 20px 0 4px; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.team-filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin: 16px 0 8px; }
+/* Item de grade cresce até caber a opção mais longa e estoura a caixa, por
+   isso o select encostava no filtro vizinho mesmo com a folga configurada. */
+.team-filtros .room-field { width: 232px; min-width: 0; margin: 0; }
+.team-filtros .room-field input, .team-filtros .room-field select { width: 100%; min-width: 0; }
+.team-filtro-nome { order: -1; }
+.team-contagem { margin-bottom: 10px; }
+/* Flutua no canto, acompanhando a rolagem, em vez de esperar o fim da lista. */
+.team-topo { position: fixed; left: 20px; bottom: 20px; z-index: 40; width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--forest); border-radius: 50%; background: var(--forest); color: #fff; font-size: 20px; line-height: 1; box-shadow: 0 6px 18px #0f2e2340; cursor: pointer; }
+.team-topo:hover { background: #1c5240; }
+.team-topo:focus-visible { outline: 3px solid var(--tomato); outline-offset: 3px; }
+.team-picker h4 { margin: 0 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 18px; }
+
+.team-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.team-option { position: relative; width: 100%; height: 124px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 6px; border: 1px solid var(--control-line); border-radius: 9px; background: #fff; font: inherit; cursor: pointer; transition: border-color 160ms ease; }
+.team-option:hover:not(:disabled) { border-color: var(--forest); }
+.team-option[data-chosen='true'] { border-color: var(--forest); border-width: 2px; padding: 9px 7px; background: var(--leaf); }
+.team-option:disabled { cursor: not-allowed; opacity: .45; }
+.team-option:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+.team-option-art { height: 62px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.team-option-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.team-option-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 1; align-content: center; overflow: hidden; font-size: 12px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.team-option-forca { width: 100%; height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.team-option-forca span { display: block; height: 100%; border-radius: 999px; background: var(--forest); }
+.team-option[data-chosen='true'] .team-option-forca { background: #ffffffb0; }
+.team-option-mark { position: absolute; top: 5px; right: 7px; color: var(--forest); font-size: 14px; font-weight: 700; }
+
+/* O mapa da jornada: trilha, pontos de encontro e o caminhante. */
+.mapa { max-width: 920px; margin: 18px auto 20px; }
+.mapa-svg { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 12px; }
+.mapa-legenda { margin: 10px 0 0; color: var(--muted); font-size: 14px; text-align: center; }
+.journey-indo { display: grid; justify-items: center; gap: 10px; margin-top: 6px; }
+.journey-indo-texto { margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; text-align: center; }
+
+.mapa-ponto-base { fill: #fff; stroke: var(--line); stroke-width: 2.5; }
+.mapa-ponto-num { font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; fill: #4a5b53; }
+.mapa-ponto-aura { fill: none; stroke: none; }
+
+.mapa-ponto[data-done='true'] .mapa-ponto-base { fill: var(--forest); stroke: var(--forest); }
+.mapa-ponto[data-done='true'] .mapa-ponto-num { fill: #fff; }
+.mapa-ponto[data-record='true'] .mapa-ponto-base { stroke-dasharray: 4 3; }
+.mapa-ponto[data-current='true'] .mapa-ponto-base { fill: #fff; stroke: var(--tomato); stroke-width: 3.5; }
+.mapa-ponto[data-current='true'] .mapa-ponto-num { fill: var(--tomato); }
+/* Onde a jornada acabou. */
+.mapa-ponto[data-fall='true'] .mapa-ponto-base { fill: #fdecea; stroke: var(--tomato); stroke-width: 3.5; }
+.mapa-ponto[data-fall='true'] .mapa-ponto-num { fill: var(--tomato); }
+
+.mapa-ponto[data-current='true'] .mapa-ponto-aura {
+	stroke: var(--tomato); stroke-width: 2; animation: mapa-pulso 1.8s ease-out infinite;
+}
+
+/* O caminhante anda pela própria trilha: a distância é uma transição, então
+   mudar de casa faz ele percorrer o trecho em vez de pular para o ponto. */
+.mapa-andarilho {
+	offset-rotate: 0deg;
+	transition: offset-distance 1400ms cubic-bezier(.45, .05, .3, 1);
+}
+.mapa[data-andando='true'] .mapa-andarilho-corpo { animation: mapa-passo 520ms ease-in-out infinite; }
+.mapa[data-andando='true'] .mapa-perna-a { animation: mapa-perna 520ms ease-in-out infinite; }
+.mapa[data-andando='true'] .mapa-perna-b { animation: mapa-perna 520ms ease-in-out infinite reverse; }
+
+@keyframes mapa-pulso {
+	0% { r: 14; opacity: .8; }
+	100% { r: 26; opacity: 0; }
+}
+@keyframes mapa-passo {
+	50% { transform: translateY(-1.6px); }
+}
+@keyframes mapa-perna {
+	0%, 100% { transform: translateY(0) scaleY(1); }
+	50% { transform: translateY(-1.5px) scaleY(.82); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mapa-andarilho { transition: none; }
+	.mapa-ponto-aura, .mapa-andarilho-corpo, .mapa-perna { animation: none !important; }
+}
+
+/* Modo tabuleiro: o caminho de dez casas. */
+.journey-screen { max-width: 1120px; margin: 0 auto; padding: 32px 0 48px; }
+.journey-path { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 18px 0 20px; padding: 0; list-style: none; }
+.journey-square { position: relative; display: grid; justify-items: center; gap: 2px; min-width: 86px; padding: 10px 8px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.journey-square[data-done='true'] { border-color: var(--forest); background: var(--leaf); }
+.journey-square[data-record='true'] { border-style: dashed; }
+.journey-square[data-current='true'] { border-color: var(--tomato); border-width: 2px; padding: 9px 7px; }
+.journey-number { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; }
+.journey-square[data-done='true'] .journey-number { color: var(--forest); }
+.journey-tier { color: var(--muted); font-size: 12px; }
+.journey-status { margin: 0 0 14px; color: var(--muted); font-size: 14px; text-align: center; }
+.journey-card { max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; }
+/* O painel dos iniciais precisa caber os três lado a lado. */
+.journey-card:has(.journey-starters) { max-width: 660px; }
+.journey-card[data-tone='loss'] { border-color: var(--tomato); }
+.journey-card[data-tone='win'] { border-color: #f4cb4f; border-width: 2px; background: #fffaea; }
+.journey-card h3 { margin: 0 0 10px; font-family: 'Space Grotesk', sans-serif; font-size: 23px; }
+.journey-card p { margin: 0 0 12px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+
+.journey-card .load-more-button { margin-top: 6px; }
+.journey-starters, .journey-roster { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 18px 0 0; padding: 0; list-style: none; }
+/* Os cards esticam até a altura do mais alto: o Bulbasaur tem dois tipos e
+   ficava mais alto que os outros dois. */
+.journey-starters > li, .journey-roster > li { display: flex; }
+.journey-starter, .journey-member { width: 172px; min-height: 238px; justify-content: flex-start; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 12px; border: 1px solid var(--control-line); border-radius: 10px; background: #fff; font: inherit; cursor: pointer; transition: border-color 160ms ease, background 160ms ease; }
+.journey-starter:hover, .journey-member:not(:disabled):hover { border-color: var(--forest); background: var(--leaf); }
+.journey-starter:focus-visible, .journey-member:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
+.journey-member:disabled { cursor: default; }
+.journey-member[data-chosen='true'] { border-color: var(--forest); border-width: 2px; padding: 15px 11px; background: var(--leaf); }
+.journey-starter-art, .journey-member-art { width: 100%; height: 112px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.journey-starter-art img, .journey-member-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.journey-starter-name, .journey-member-name { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+/* Os tipos encostam no rodapé do card, então todos terminam na mesma linha. */
+.journey-starter .type-list { justify-content: center; margin-top: auto; padding-top: 4px; }
+.journey-member-hp { color: var(--muted); font-size: 12px; text-align: center; }
+.journey-team { margin: 20px auto 22px; text-align: center; }
+.journey-team h3 { margin: 0 0 4px; font-family: 'Space Grotesk', sans-serif; font-size: 21px; }
+.journey-captura { margin: 0 auto 4px; padding: 9px 14px; border: 1px solid var(--forest); border-radius: 999px; background: var(--leaf); color: var(--forest); font-size: 14px; text-align: center; width: fit-content; }
 .battle-intro h2 { margin: 0 0 14px; font-family: 'Space Grotesk', sans-serif; font-size: 38px; line-height: 1.1; }
 .battle-intro-text { margin: 0 0 24px; color: var(--muted); font-size: 16px; line-height: 1.6; }
-.battle-intro-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.battle-intro-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 20px; }
 .battle-intro-note { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
 
 .battle-modes, .room-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; text-align: left; }
+.battle-modes .room-choice-wide { grid-column: 1 / -1; }
 .battle-starter-picker { margin-top: 24px; }
 .battle-starter-picker h3 { margin: 0 0 6px; font-family: 'Space Grotesk', sans-serif; font-size: 19px; }
 .battle-starter-picker > p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -218,7 +467,7 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 .battle-starter-choice { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 12px; border: 1px solid var(--control-line); border-radius: 9px; background: #fff; cursor: pointer; transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease; }
 .battle-starter-choice:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--forest); box-shadow: 0 7px 18px #203c2e12; }
 .battle-starter-choice:disabled { cursor: wait; opacity: .6; }
-.battle-starter-art { width: 100%; height: 110px; display: grid; place-items: center; }
+.battle-starter-art { width: 100%; height: 118px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .battle-starter-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .battle-starter-name { font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700; }
 .battle-starter-choice .type-list { justify-content: center; margin-top: 0; }
@@ -363,7 +612,7 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 .battle-timer-value { min-width: 34px; font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; text-align: right; }
 .battle-turn-note { margin: -7px 0 14px; color: #c0d8c8; font-size: 12px; line-height: 1.4; }
 .battle-sequence { display: grid; gap: 4px; margin: 0 0 14px; padding: 11px 14px; border-left: 3px solid var(--sun); border-radius: 6px; background: #ffffff12; color: #fff; }
-.battle-sequence-label { color: var(--sun); font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+.battle-sequence-label { color: var(--sun); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .battle-sequence-message { min-height: 20px; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .battle-fighter[data-down='true'] { opacity: 0.55; }
 .health-fill { transition: width 420ms ease; }
@@ -484,6 +733,8 @@ select.toolbar-select { padding-right: 32px; appearance: none; background-image:
 	.move-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.battle-intro h2 { font-size: 30px; }
 	.battle-modes, .room-choices, .battle-starter-list { grid-template-columns: 1fr; }
+	.journey-path { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+	.journey-square { flex: 0 0 auto; }
 	.rooms-header h2 { font-size: 28px; }
 	.room-lobby { grid-template-columns: 1fr; gap: 24px; }
 	.room-qr { justify-self: stretch; }

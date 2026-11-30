@@ -7,6 +7,7 @@ import {
 } from '../services/battle.js'
 import PokemonArt from './PokemonArt.jsx'
 import { formatName, typeLabels } from './PokemonCard.jsx'
+import Captura from './Captura.jsx'
 
 function Fighter({ displayHP, effect, fighter, side, sideLabel: given }) {
   const sideLabel = given || (side === 'player' ? 'SEU POKÉMON' : 'RIVAL')
@@ -95,6 +96,7 @@ export default function BattleArena({
   onChooseMove,
   onLeave,
   onRematch,
+  rematchLabel = 'Lutar de novo',
   opponent,
   opponentLabel = 'RIVAL',
   player,
@@ -276,6 +278,8 @@ export default function BattleArena({
         </button>
       </header>
 
+      <Captura ativo={status === 'preparing'} nome={player ? formatName(player.name) : null} />
+
       {error && (
         <div className="feedback-panel" role="alert">
           <span className="feedback-symbol" aria-hidden="true">!</span>
@@ -347,7 +351,7 @@ export default function BattleArena({
         <div className="battle-end">
           {onRematch && (
             <button className="load-more-button" type="button" onClick={onRematch}>
-              Lutar de novo
+              {rematchLabel}
             </button>
           )}
           <button className="secondary-button" type="button" onClick={onLeave}>

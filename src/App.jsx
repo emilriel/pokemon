@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import BattleArena from './components/BattleArena.jsx'
 import BattleRooms from './components/BattleRooms.jsx'
+import ArremessoDaEsfera from './components/ArremessoDaEsfera.jsx'
+import EscolhaDoTime from './components/EscolhaDoTime.jsx'
+import BotaoVoltar from './components/BotaoVoltar.jsx'
 import CatalogToolbar from './components/CatalogToolbar.jsx'
-import PokemonArt from './components/PokemonArt.jsx'
-import { formatName, typeLabels } from './components/PokemonCard.jsx'
+import Orbe from './components/Orbe.jsx'
+import Journey from './components/Journey.jsx'
 import PokemonDialog from './components/PokemonDialog.jsx'
 import PokemonGrid from './components/PokemonGrid.jsx'
-import { KANTO_STARTERS } from './data/kantoStarters.js'
 import useBattle from './hooks/useBattle.js'
+import useJourney from './hooks/useJourney.js'
 import useRoom from './hooks/useRoom.js'
 import usePokedex, { MAX_SELECTED_TYPES } from './hooks/usePokedex.js'
 
@@ -39,11 +42,63 @@ export default function App() {
   const [view, setView] = useState('pokedex')
   const [battleMode, setBattleMode] = useState(null)
   const battle = useBattle(catalog)
+  const journey = useJourney(catalog, battle)
   const rooms = useRoom(catalog)
-  const starterChoices = KANTO_STARTERS.map((starter) => ({
-    ...starter,
-    pokemon: catalog.find((entry) => entry.id === starter.id),
-  }))
+  const [lance, setLance] = useState(null)
+  // null: nem entrou no treino. 'inicio': escolhendo entre sortear e montar.
+  // 'config': montando a partida.
+  const [treino, setTreino] = useState(null)
+  const [treinoTier, setTreinoTier] = useState('all')
+  const [treinoEscolha, setTreinoEscolha] = useState([])
+  const [treinoRival, setTreinoRival] = useState([])
+  const [escolherRival, setEscolherRival] = useState(false)
+  const rivalOpcaoRef = useRef(null)
+  const acoesRef = useRef(null)
+
+  // Escolhido um Pokémon, a página leva sozinha ao passo seguinte: a grade é
+  // longa e, sem isso, a pessoa escolhe e fica sem saber que ainda falta
+  // decidir o rival lá embaixo.
+  //
+  // Pedir para escolher o rival não leva a lugar nenhum de propósito: ali a
+  // grade acabou de abrir logo abaixo e a pessoa precisa percorrê-la desde o
+  // começo. Pular para o meio dela só atrapalharia.
+  // O salto é imediato, não suave, e isso é de propósito. A grade tem mais de
+  // mil Pokémon e deixa a página com quase 17 mil pixels; uma rolagem suave
+  // percorre isso em 1,4 segundo, e qualquer clique nesse meio tempo colidia
+  // com ela, levando a página para um lugar que ninguém pediu. Sem contar que
+  // um segundo e meio de borrão não ajuda a entender nada.
+  function levarAte(ref) {
+    window.requestAnimationFrame(() => {
+      ref.current?.scrollIntoView({ behavior: 'instant', block: 'center' })
+    })
+  }
+
+  useEffect(() => {
+    if (treino === 'config' && treinoEscolha.length) levarAte(rivalOpcaoRef)
+  }, [treino, treinoEscolha])
+
+  useEffect(() => {
+    if (treino === 'config' && treinoRival.length) levarAte(acoesRef)
+  }, [treino, treinoRival])
+
+  // Troca de seção com o arremesso da esfera. As posições são medidas na hora
+  // do clique: dependem da largura da tela e dos nomes dos botões, então não
+  // dá para deixar fixas no CSS.
+  function trocarSecao(destino, evento) {
+    setView(destino)
+
+    const gosta = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (gosta) return
+
+    const alvo = evento.currentTarget.getBoundingClientRect()
+    const marca = document.querySelector('.brand .orbe')?.getBoundingClientRect()
+    setLance({
+      id: Date.now(),
+      de: marca ? marca.left : 24,
+      para: alvo.left + alvo.width / 2 - 13,
+      alto: Math.max(28, alvo.top + 6),
+    })
+  }
 
   const isFiltering = Boolean(query.trim()) || selectedTypes.length > 0 || evolution !== 'all'
   const formattedMatches = totalMatches === null ? '' : numberFormatter.format(totalMatches)
@@ -98,9 +153,29 @@ export default function App() {
     if (entry) battle.start(entry)
   }
 
+  // Começa o treino com o que a pessoa montou. O rival só vai junto quando ela
+  // escolheu um: sem isso, a batalha sorteia da mesma faixa, como sempre fez.
+  function comecarTreinoConfigurado() {
+    const escolhido = catalog.find((entry) => entry.id === treinoEscolha[0])
+    if (!escolhido) return
+
+    const rival = escolherRival
+      ? catalog.find((entry) => entry.id === treinoRival[0])
+      : null
+    battle.start(escolhido, rival ? { rival } : {})
+  }
+
+  function sairDoTreino() {
+    setTreino(null)
+    setTreinoEscolha([])
+    setTreinoRival([])
+    setEscolherRival(false)
+  }
+
   function leaveBattle() {
     battle.leave()
     setBattleMode(null)
+    sairDoTreino()
   }
 
   return (
@@ -111,7 +186,7 @@ export default function App() {
 
       <header className="topbar">
         <a className="brand" href="#inicio" aria-label="Pokédex, início">
-          <span className="brand-mark" aria-hidden="true">P</span>
+          <Orbe size={30} />
           <span>Pokédex</span>
         </a>
 
@@ -120,7 +195,7 @@ export default function App() {
             className="topbar-tab"
             type="button"
             aria-current={view === 'pokedex' ? 'page' : undefined}
-            onClick={() => setView('pokedex')}
+            onClick={(evento) => trocarSecao('pokedex', evento)}
           >
             Pokédex
           </button>
@@ -128,19 +203,24 @@ export default function App() {
             className="topbar-tab"
             type="button"
             aria-current={view === 'battle' ? 'page' : undefined}
-            onClick={() => setView('battle')}
+            onClick={(evento) => trocarSecao('battle', evento)}
           >
             Modo batalha
           </button>
         </nav>
       </header>
 
+      <ArremessoDaEsfera lance={lance} onFim={() => setLance(null)} />
+
       <main id="inicio" className="page-content">
         <div id="conteudo" tabIndex={-1} className="sr-only" />
 
         {view === 'battle' ? (
-          battleMode === 'amigos' ? (
+          battleMode === 'jornada' ? (
+            <Journey battle={battle} journey={journey} onBack={() => setBattleMode(null)} />
+          ) : battleMode === 'amigos' ? (
             <BattleRooms
+              catalog={catalog}
               code={rooms.code}
               error={rooms.error}
               isBusy={rooms.isBusy}
@@ -149,6 +229,7 @@ export default function App() {
               onCreate={rooms.create}
               onJoin={rooms.join}
               onLeave={() => { rooms.leave(); setBattleMode(null) }}
+              onBack={() => setBattleMode(null)}
               bracket={rooms.bracket}
               champion={rooms.champion}
               championName={rooms.championName}
@@ -162,14 +243,104 @@ export default function App() {
               onFillWithBots={rooms.fillWithBots}
               onPick={rooms.pick}
               onSaveMasterName={rooms.saveMasterName}
+              onSetChosen={rooms.setChosen}
               onSetReady={rooms.setReady}
               onStartNaming={rooms.startNaming}
               players={rooms.players}
               room={rooms.room}
               secondsLeft={rooms.secondsLeft}
             />
+          ) : treino && battle.status === 'idle' ? (
+            <section className="battle-intro" aria-labelledby="treino-title" data-wide={treino === 'config'}>
+              <BotaoVoltar onClick={sairDoTreino}>Voltar para o Modo batalha</BotaoVoltar>
+              <p className="eyebrow">MÓDULO 02 · TREINO</p>
+              <h2 id="treino-title">Treinar contra o computador</h2>
+
+              {treino === 'inicio' ? (
+                <>
+                  <p className="battle-intro-text">
+                    Quer uma luta rápida ou prefere montar a partida?
+                  </p>
+                  <div className="battle-modes">
+                    <button className="room-choice" type="button" onClick={handleRandomFighter}>
+                      <span className="room-choice-title">Partida aleatória</span>
+                      <span className="room-choice-text">
+                        Sorteamos um Pokémon para você e um rival da mesma força.
+                      </span>
+                    </button>
+                    <button className="room-choice" type="button" onClick={() => setTreino('config')}>
+                      <span className="room-choice-title">Configurar a partida</span>
+                      <span className="room-choice-text">
+                        Você escolhe a faixa de força e qual Pokémon vai lutar.
+                      </span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="battle-intro-text">
+                    O rival sai da mesma faixa, então a luta fica de igual para igual.
+                  </p>
+
+                  <EscolhaDoTime
+                    catalog={catalog}
+                    chosen={treinoEscolha}
+                    onToggle={(id) => setTreinoEscolha(treinoEscolha[0] === id ? [] : [id])}
+                    onTierChange={(valor) => { setTreinoTier(valor); setTreinoEscolha([]) }}
+                    tamanho={1}
+                    tier={treinoTier}
+                    titulo="Escolha o seu Pokémon"
+                  />
+
+                  <label className="room-field treino-rival-opcao" ref={rivalOpcaoRef}>
+                    <span>O rival</span>
+                    <select
+                      value={escolherRival ? 'escolha' : 'sorteio'}
+                      onChange={(evento) => {
+                        setEscolherRival(evento.target.value === 'escolha')
+                        setTreinoRival([])
+                      }}
+                    >
+                      <option value="sorteio">Sorteado da mesma faixa</option>
+                      <option value="escolha">Eu escolho quem vou enfrentar</option>
+                    </select>
+                  </label>
+
+                  {escolherRival && (
+                    <EscolhaDoTime
+                      catalog={catalog}
+                      chosen={treinoRival}
+                      onToggle={(id) => setTreinoRival(treinoRival[0] === id ? [] : [id])}
+                      onTierChange={(valor) => { setTreinoTier(valor); setTreinoRival([]) }}
+                      tamanho={1}
+                      tier={treinoTier}
+                      titulo="Escolha o rival"
+                    />
+                  )}
+
+                  <div className="battle-intro-actions" ref={acoesRef}>
+                    <button
+                      className="load-more-button"
+                      type="button"
+                      disabled={!treinoEscolha.length || (escolherRival && !treinoRival.length)}
+                      onClick={comecarTreinoConfigurado}
+                    >
+                      {!treinoEscolha.length
+                        ? 'Escolha o seu Pokémon'
+                        : escolherRival && !treinoRival.length
+                          ? 'Escolha o rival'
+                          : 'Começar a luta'}
+                    </button>
+                    <button className="secondary-button" type="button" onClick={() => setTreino('inicio')}>
+                      Voltar
+                    </button>
+                  </div>
+                </>
+              )}
+            </section>
           ) : battle.status === 'idle' ? (
             <section className="battle-intro" aria-labelledby="battle-intro-title">
+              <BotaoVoltar onClick={() => setView('pokedex')}>Voltar para a Pokédex</BotaoVoltar>
               <p className="eyebrow">MÓDULO 02 · BATALHA</p>
               <h2 id="battle-intro-title">Modo batalha</h2>
               <p className="battle-intro-text">
@@ -178,6 +349,12 @@ export default function App() {
               </p>
 
               <div className="battle-modes">
+                <button className="room-choice room-choice-wide" type="button" onClick={() => setBattleMode('jornada')}>
+                  <span className="room-choice-title">Caminho do treinador</span>
+                  <span className="room-choice-text">
+                    Dez casas, uma luta em cada. Perdeu, volta para o começo.
+                  </span>
+                </button>
                 <button className="room-choice" type="button" onClick={() => setBattleMode('amigos')}>
                   <span className="room-choice-title">Jogar com amigos</span>
                   <span className="room-choice-text">
@@ -188,7 +365,7 @@ export default function App() {
                   className="room-choice"
                   type="button"
                   disabled={!catalog.length}
-                  onClick={handleRandomFighter}
+                  onClick={() => setTreino('inicio')}
                 >
                   <span className="room-choice-title">Treinar contra o computador</span>
                   <span className="room-choice-text">
@@ -198,37 +375,6 @@ export default function App() {
                   </span>
                 </button>
               </div>
-              <section className="battle-starter-picker" aria-labelledby="battle-starter-title">
-                <h3 id="battle-starter-title">Ou escolha um inicial de Kanto</h3>
-                <p>Comece o treino com Bulbasaur, Charmander ou Squirtle.</p>
-                <div className="battle-starter-list">
-                  {starterChoices.map((starter) => (
-                    <button
-                      className="battle-starter-choice"
-                      type="button"
-                      key={starter.id}
-                      disabled={!starter.pokemon}
-                      aria-label={`Treinar com ${formatName(starter.name)}`}
-                      onClick={() => handleChooseForBattle(starter.pokemon)}
-                    >
-                      <span className="battle-starter-art">
-                        <PokemonArt
-                          src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${starter.id}.png`}
-                          alt=""
-                        />
-                      </span>
-                      <span className="battle-starter-name">{formatName(starter.name)}</span>
-                      <span className="type-list" aria-label="Tipos">
-                        {starter.types.map((type) => (
-                          <span className={`type-badge type-${type}`} key={type}>
-                            {typeLabels[type] || type}
-                          </span>
-                        ))}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
               {battle.error && (
                 <div className="feedback-panel" role="alert">
                   <span className="feedback-symbol" aria-hidden="true">!</span>
@@ -246,19 +392,22 @@ export default function App() {
               </p>
             </section>
           ) : (
-            <BattleArena
-              error={battle.error}
-              log={battle.log}
-              onChooseMove={battle.chooseMove}
-              onLeave={leaveBattle}
-              onRematch={battle.rematch}
-              opponent={battle.opponent}
-              player={battle.player}
-              round={battle.round}
-              secondsLeft={battle.secondsLeft}
-              status={battle.status}
-              winner={battle.winner}
-            />
+            <section className="battle-training">
+              <BotaoVoltar onClick={leaveBattle}>Voltar para o Modo batalha</BotaoVoltar>
+              <BattleArena
+                error={battle.error}
+                log={battle.log}
+                onChooseMove={battle.chooseMove}
+                onLeave={leaveBattle}
+                onRematch={battle.rematch}
+                opponent={battle.opponent}
+                player={battle.player}
+                round={battle.round}
+                secondsLeft={battle.secondsLeft}
+                status={battle.status}
+                winner={battle.winner}
+              />
+            </section>
           )
         ) : (
           <section id="catalogo" className="catalog-section" aria-labelledby="catalog-title">

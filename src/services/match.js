@@ -10,6 +10,7 @@ import {
 import { buildFighterById } from './fighters.js'
 import { database } from './firebase.js'
 import { fetchPokemonDetails } from './pokeApi.js'
+import { DEFAULT_TIER, poolForTier, tierOf } from './power.js'
 import { playerList } from './rooms.js'
 
 // O torneio dentro de uma sala.
@@ -29,6 +30,17 @@ import { playerList } from './rooms.js'
 
 // O sorteio mantém uma opção aleatória por fase até a final: três num torneio
 // de oito, dois num de quatro. Os três iniciais são opções extras.
+// Quais iniciais de Kanto a sala oferece como opção extra.
+//
+// Numa sala onde cada um monta o próprio time, nenhum: o time é exatamente o
+// que a pessoa escolheu, e oferecer os iniciais por cima tiraria o sentido de
+// ter escolhido. Nas salas de time sorteado eles entram, mas só os que cabem
+// na faixa de força da sala.
+export function iniciaisParaSala(room, faixa) {
+  if (room?.picking === 'escolha') return []
+  return KANTO_STARTERS.filter(({ id }) => tierOf(id) === faixa)
+}
+
 export function teamSizeFor(totalRounds) {
   return Math.max(2, totalRounds)
 }
@@ -110,12 +122,28 @@ export async function startTournament({ code, room, catalog, signal }) {
   const totalRounds = Math.ceil(Math.log2(Math.max(ordem.length, 2)))
   const tamanho = teamSizeFor(totalRounds)
 
+  // O sorteio acontece todo dentro de uma faixa de força, para ninguém pegar
+  // um Caterpie contra um Mewtwo. Os iniciais de Kanto só entram como opção
+  // extra quando eles mesmos cabem na faixa: num torneio de Pokémon fortes,
+  // um Bulbasaur seria presente de grego.
+  const faixa = room.tier || DEFAULT_TIER
   const starterIds = KANTO_STARTERS.map(({ id }) => id)
-  const randomPool = catalog.filter((entry) => !starterIds.includes(entry.id))
-  const randomChoices = players.flatMap(() => sorteia(randomPool, tamanho))
+
+  const iniciaisNaFaixa = iniciaisParaSala(room, faixa)
+  const randomPool = poolForTier(catalog, faixa).filter((entry) => !starterIds.includes(entry.id))
+
+  // Numa sala de time escolhido, cada jogador já montou o dele na fase do
+  // nome. Quem não montou, e todo treinador do computador, recebe um sorteio
+  // da mesma faixa, para a sala não travar esperando.
+  const escolhido = room.picking === 'escolha' ? (room.chosen || {}) : {}
+  const randomChoices = players.flatMap((player) => {
+    const meus = escolhido[player.id]
+    if (Array.isArray(meus) && meus.length === tamanho) return meus.map((id) => ({ id }))
+    return sorteia(randomPool, tamanho)
+  })
   const detalhes = await fetchPokemonDetails([
     ...randomChoices.map(({ id }) => ({ name: String(id) })),
-    ...KANTO_STARTERS.map(({ name }) => ({ name })),
+    ...iniciaisNaFaixa.map(({ name }) => ({ name })),
   ], signal)
   const pokemonAleatorios = detalhes.slice(0, randomChoices.length)
   const pokemonIniciais = detalhes.slice(randomChoices.length)
