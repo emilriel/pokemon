@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test",
     "dados:evolucao": "node scripts/generate-evolution-data.mjs",
     "dados:forca": "node scripts/generate-power-data.mjs"
   },
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.0.0",
     "@vitejs/plugin-react": "^5.0.0",
+    "jsdom": "^26.1.0",
     "tailwindcss": "^4.0.0",
     "vite": "^7.0.0"
   }
